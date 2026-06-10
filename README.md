@@ -17,6 +17,7 @@ WPF-specific concerns such as `DataContext`, `FrameworkElement`, and `Loaded` ev
 - Optional DI resolver integration
 - Automatic assembly scanning
 - Reverse View resolution from ViewModel
+- Reset and cache clearing APIs for tests and application reconfiguration
 - Root namespace lookup support
 - Nested namespace and subfolder lookup support
 - Flexible namespace candidate expansion for structures such as:
@@ -141,17 +142,13 @@ public sealed class LoginDialogViewModel
 
 ## Dependency Injection Support
 
-If a resolver is registered, the locator uses it first.
+ViewModel instances are created through a registered resolver.
 
 ```csharp
 resolver.Resolve(vmType)
 ```
 
-If no resolver is registered, it falls back to:
-
-```csharp
-Activator.CreateInstance(vmType)
-```
+There is no `Activator.CreateInstance` fallback for ViewModel creation. If no resolver is registered, or if the resolver returns `null`, `Resolve(...)` throws an `InvalidOperationException` with a message that distinguishes those two cases.
 
 ## Usage
 
@@ -160,6 +157,16 @@ Activator.CreateInstance(vmType)
 ```csharp
 ViewModelLocator.RegisterResolver(new MyResolver());
 ```
+
+### Clear Locator State
+
+```csharp
+ViewModelLocator.Clear();         // clears mappings and lookup caches, keeps resolver
+ViewModelLocator.ClearResolver(); // removes the resolver only
+ViewModelLocator.Reset();         // clears mappings, lookup caches, and resolver
+```
+
+`Reset()` is useful for unit-test isolation. `Clear()` is useful when mappings should be rebuilt while keeping the same DI strategy.
 
 ### Manual Mapping
 
@@ -199,6 +206,7 @@ This keeps projects predictable and reduces ambiguity when multiple candidates s
 - Broad matching improves flexibility, but duplicate type names can cause ambiguous fallback resolution.
 - When multiple candidates may exist, prefer manual registration.
 - Use this library for mapping and creation, not for platform event wiring.
+- AppDomain type scans are cached and invalidated when a new assembly is loaded or when `Clear()` / `Reset()` is called.
 
 ## License
 

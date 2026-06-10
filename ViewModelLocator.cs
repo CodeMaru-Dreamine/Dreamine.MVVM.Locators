@@ -9,8 +9,17 @@ namespace Dreamine.MVVM.Locators
     /// </summary>
     public static class ViewModelLocator
     {
+        private static readonly object _syncRoot = new();
         private static readonly Dictionary<Type, Type> _map = new(32);
+        private static readonly Dictionary<Type, Type?> _viewModelTypeCache = new(32);
+        private static readonly Dictionary<Type, Type?> _viewTypeCache = new(32);
         private static IViewModelResolver? _resolver;
+        private static Type[]? _allLoadableTypesCache;
+
+        static ViewModelLocator()
+        {
+            AppDomain.CurrentDomain.AssemblyLoad += (_, _) => ClearTypeCache();
+        }
 
         /// <summary>
         /// View 와 ViewModel 타입 매핑을 수동 등록합니다.
@@ -22,9 +31,10 @@ namespace Dreamine.MVVM.Locators
             ArgumentNullException.ThrowIfNull(viewType);
             ArgumentNullException.ThrowIfNull(viewModelType);
 
-            if (!_map.ContainsKey(viewType))
+            lock (_syncRoot)
             {
                 _map[viewType] = viewModelType;
+                _viewModelTypeCache[viewType] = viewModelType;
             }
         }
 
@@ -35,7 +45,51 @@ namespace Dreamine.MVVM.Locators
         public static void RegisterResolver(IViewModelResolver resolver)
         {
             ArgumentNullException.ThrowIfNull(resolver);
-            _resolver = resolver;
+
+            lock (_syncRoot)
+            {
+                _resolver = resolver;
+            }
+        }
+
+        /// <summary>
+        /// Removes the configured ViewModel resolver.
+        /// </summary>
+        public static void ClearResolver()
+        {
+            lock (_syncRoot)
+            {
+                _resolver = null;
+            }
+        }
+
+        /// <summary>
+        /// Clears registered mappings and type lookup caches, but keeps the configured resolver.
+        /// </summary>
+        public static void Clear()
+        {
+            lock (_syncRoot)
+            {
+                _map.Clear();
+                _viewModelTypeCache.Clear();
+                _viewTypeCache.Clear();
+                _allLoadableTypesCache = null;
+            }
+        }
+
+        /// <summary>
+        /// Clears all locator state, including registered mappings, cached type lookups, and the configured resolver.
+        /// </summary>
+        public static void Reset()
+        {
+            lock (_syncRoot)
+            {
+                _map.Clear();
+                _viewModelTypeCache.Clear();
+                _viewTypeCache.Clear();
+                _allLoadableTypesCache = null;
+                _resolver = null;
+            }
         }
 
         /// <summary>
@@ -47,13 +101,19 @@ namespace Dreamine.MVVM.Locators
         {
             ArgumentNullException.ThrowIfNull(viewType);
 
-            if (_map.TryGetValue(viewType, out Type? mappedType))
+            Type? mappedType;
+            lock (_syncRoot)
+            {
+                _map.TryGetValue(viewType, out mappedType);
+            }
+
+            if (mappedType is not null)
             {
                 return CreateInstance(mappedType);
             }
 
             Type? resolvedType = FindViewModelType(viewType);
-            if (resolvedType == null)
+            if (resolvedType is null)
             {
                 return null;
             }
@@ -93,7 +153,13 @@ namespace Dreamine.MVVM.Locators
 
             foreach (Type viewType in viewCandidates)
             {
-                if (_map.ContainsKey(viewType))
+                bool alreadyRegistered;
+                lock (_syncRoot)
+                {
+                    alreadyRegistered = _map.ContainsKey(viewType);
+                }
+
+                if (alreadyRegistered)
                 {
                     continue;
                 }
@@ -114,6 +180,17 @@ namespace Dreamine.MVVM.Locators
         /// <returns>대응되는 ViewModel 타입이며, 찾지 못한 경우 null 입니다.</returns>
         private static Type? FindViewModelType(Type viewType, Type[]? cachedTypes = null)
         {
+            if (cachedTypes is null)
+            {
+                lock (_syncRoot)
+                {
+                    if (_viewModelTypeCache.TryGetValue(viewType, out Type? cachedViewModelType))
+                    {
+                        return cachedViewModelType;
+                    }
+                }
+            }
+
             Type[] allTypes = cachedTypes ?? GetAllLoadableTypes();
             string[] candidateNames = ViewNamingConvention.GetViewModelTypeNameCandidates(viewType);
 
@@ -125,7 +202,23 @@ namespace Dreamine.MVVM.Locators
 
                 if (match != null)
                 {
+                    if (cachedTypes is null)
+                    {
+                        lock (_syncRoot)
+                        {
+                            _viewModelTypeCache[viewType] = match;
+                        }
+                    }
+
                     return match;
+                }
+            }
+
+            if (cachedTypes is null)
+            {
+                lock (_syncRoot)
+                {
+                    _viewModelTypeCache[viewType] = null;
                 }
             }
 
@@ -138,11 +231,26 @@ namespace Dreamine.MVVM.Locators
         /// <returns>로드 가능한 타입 목록입니다.</returns>
         private static Type[] GetAllLoadableTypes()
         {
-            return AppDomain.CurrentDomain
-                .GetAssemblies()
-                .Where(assembly => !assembly.IsDynamic)
-                .SelectMany(GetLoadableTypes)
-                .ToArray();
+            lock (_syncRoot)
+            {
+                if (_allLoadableTypesCache is not null)
+                {
+                    return _allLoadableTypesCache;
+                }
+            }
+
+            Type[] types = AppDomain.CurrentDomain
+                    .GetAssemblies()
+                    .Where(assembly => !assembly.IsDynamic)
+                    .SelectMany(GetLoadableTypes)
+                    .Where(type => type is { IsClass: true, IsAbstract: false })
+                    .ToArray();
+
+            lock (_syncRoot)
+            {
+                _allLoadableTypesCache ??= types;
+                return _allLoadableTypesCache;
+            }
         }
 
         /// <summary>
@@ -173,6 +281,14 @@ namespace Dreamine.MVVM.Locators
         /// <returns>대응되는 View 타입이며, 찾지 못한 경우 null 입니다.</returns>
         private static Type? FindViewType(Type viewModelType)
         {
+            lock (_syncRoot)
+            {
+                if (_viewTypeCache.TryGetValue(viewModelType, out Type? cachedViewType))
+                {
+                    return cachedViewType;
+                }
+            }
+
             Type[] allTypes = GetAllLoadableTypes();
             string[] candidateNames = ViewNamingConvention.GetViewTypeNameCandidates(viewModelType);
 
@@ -184,8 +300,18 @@ namespace Dreamine.MVVM.Locators
 
                 if (match != null)
                 {
+                    lock (_syncRoot)
+                    {
+                        _viewTypeCache[viewModelType] = match;
+                    }
+
                     return match;
                 }
+            }
+
+            lock (_syncRoot)
+            {
+                _viewTypeCache[viewModelType] = null;
             }
 
             return null;
@@ -200,20 +326,39 @@ namespace Dreamine.MVVM.Locators
         {
             System.Diagnostics.Debug.WriteLine($"[ViewModelLocator] CreateInstance: {type.FullName}");
 
-            if (_resolver is not null)
+            IViewModelResolver? resolver;
+            lock (_syncRoot)
             {
-                var resolved = _resolver.Resolve(type);
+                resolver = _resolver;
+            }
 
-                if (resolved is not null)
-                {
-                    return resolved;
-                }
+            if (resolver is null)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot resolve ViewModel [{type.FullName}] because no ViewModel resolver is configured. " +
+                    "Call ViewModelLocator.RegisterResolver(...) or configure DreamineAppBuilder to use the default DMContainer resolver.");
+            }
+
+            var resolved = resolver.Resolve(type);
+            if (resolved is not null)
+            {
+                return resolved;
             }
 
             throw new InvalidOperationException(
                 $"Cannot resolve ViewModel [{type.FullName}]. " +
                 "The type was not resolved by the configured resolver. " +
-                "Register the ViewModel in DMContainer or configure ViewModelLocator resolver.");
+                "Register the ViewModel in the configured container or replace the ViewModelLocator resolver.");
+        }
+
+        private static void ClearTypeCache()
+        {
+            lock (_syncRoot)
+            {
+                _viewModelTypeCache.Clear();
+                _viewTypeCache.Clear();
+                _allLoadableTypesCache = null;
+            }
         }
     }
 }

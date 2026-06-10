@@ -17,6 +17,7 @@ Dreamine MVVM 프레임워크를 위한 View ↔ ViewModel 매핑 인프라입�
 - 선택적 DI Resolver 연동
 - 어셈블리 자동 스캔
 - ViewModel 로부터 View 역방향 해석
+- 테스트 격리 및 앱 재구성을 위한 Reset/cache clear API
 - 루트 네임스페이스 탐색 지원
 - 하위 폴더 및 중첩 네임스페이스 탐색 지원
 - 다음과 같은 다양한 네임스페이스 구조 지원:
@@ -141,17 +142,13 @@ public sealed class LoginDialogViewModel
 
 ## Dependency Injection 지원
 
-Resolver 가 등록되어 있으면 먼저 Resolver 를 사용합니다.
+ViewModel 인스턴스 생성은 등록된 Resolver 를 통해 수행합니다.
 
 ```csharp
 resolver.Resolve(vmType)
 ```
 
-Resolver 가 없으면 다음 방식으로 생성합니다.
-
-```csharp
-Activator.CreateInstance(vmType)
-```
+ViewModel 생성에는 `Activator.CreateInstance` fallback 이 없습니다. Resolver 가 등록되어 있지 않거나 Resolver 가 `null`을 반환하면, `Resolve(...)`는 두 상황을 구분하는 `InvalidOperationException`을 발생시킵니다.
 
 ## 사용 예시
 
@@ -160,6 +157,16 @@ Activator.CreateInstance(vmType)
 ```csharp
 ViewModelLocator.RegisterResolver(new MyResolver());
 ```
+
+### Locator 상태 초기화
+
+```csharp
+ViewModelLocator.Clear();         // 매핑과 lookup cache 초기화, resolver 유지
+ViewModelLocator.ClearResolver(); // resolver 만 제거
+ViewModelLocator.Reset();         // 매핑, lookup cache, resolver 모두 초기화
+```
+
+`Reset()`은 단위테스트 격리에 유용합니다. `Clear()`는 DI 전략은 유지하면서 매핑만 다시 구성해야 할 때 사용합니다.
 
 ### 수동 매핑 등록
 
@@ -199,6 +206,7 @@ ViewModelLocator.RegisterAll(Assembly.GetExecutingAssembly());
 - 폭넓은 매칭은 유연성을 높이지만, 동일한 타입명이 여러 개 있을 경우 fallback 매칭이 모호해질 수 있습니다.
 - 후보가 여러 개일 가능성이 있으면 수동 등록을 우선하는 것이 안전합니다.
 - 이 라이브러리는 매핑과 생성까지를 담당하며, 플랫폼 이벤트 연결은 담당하지 않습니다.
+- AppDomain 타입 스캔 결과는 캐시되며, 새 Assembly 가 로드되거나 `Clear()` / `Reset()`이 호출되면 무효화됩니다.
 
 ## 라이선스
 
