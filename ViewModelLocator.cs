@@ -4,28 +4,115 @@ using System.Reflection;
 namespace Dreamine.MVVM.Locators
 {
     /// <summary>
-    /// View 와 ViewModel 간의 타입 매핑 및 인스턴스 생성을 지원합니다.
-    /// 플랫폼 종속 타입에 의존하지 않으며, 이름 및 네임스페이스 규칙 기반으로 동작합니다.
+    /// \if KO
+    /// <para>View와 ViewModel 간의 타입 매핑 및 인스턴스 생성을 이름과 네임스페이스 규칙으로 지원합니다.</para>
+    /// \endif
+    /// \if EN
+    /// <para>Supports convention-based type mapping and instance creation between Views and ViewModels.</para>
+    /// \endif
     /// </summary>
     public static class ViewModelLocator
     {
+        /// <summary>
+        /// \if KO
+        /// <para>sync Root 값을 보관합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Stores the sync root value.</para>
+        /// \endif
+        /// </summary>
         private static readonly object _syncRoot = new();
+        /// <summary>
+        /// \if KO
+        /// <para>map 값을 보관합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Stores the map value.</para>
+        /// \endif
+        /// </summary>
         private static readonly Dictionary<Type, Type> _map = new(32);
+        /// <summary>
+        /// \if KO
+        /// <para>view Model Type Cache 값을 보관합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Stores the view model type cache value.</para>
+        /// \endif
+        /// </summary>
         private static readonly Dictionary<Type, Type?> _viewModelTypeCache = new(32);
+        /// <summary>
+        /// \if KO
+        /// <para>view Type Cache 값을 보관합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Stores the view type cache value.</para>
+        /// \endif
+        /// </summary>
         private static readonly Dictionary<Type, Type?> _viewTypeCache = new(32);
+        /// <summary>
+        /// \if KO
+        /// <para>resolver 값을 보관합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Stores the resolver value.</para>
+        /// \endif
+        /// </summary>
         private static IViewModelResolver? _resolver;
+        /// <summary>
+        /// \if KO
+        /// <para>all Loadable Types Cache 값을 보관합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Stores the all loadable types cache value.</para>
+        /// \endif
+        /// </summary>
         private static Type[]? _allLoadableTypesCache;
 
+        /// <summary>
+        /// \if KO
+        /// <para>어셈블리 로드 시 타입 검색 캐시가 초기화되도록 로케이터를 구성합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Configures the locator to clear type lookup caches when an assembly is loaded.</para>
+        /// \endif
+        /// </summary>
         static ViewModelLocator()
         {
             AppDomain.CurrentDomain.AssemblyLoad += (_, _) => ClearTypeCache();
         }
 
         /// <summary>
-        /// View 와 ViewModel 타입 매핑을 수동 등록합니다.
+        /// \if KO
+        /// <para>View와 ViewModel 타입 매핑을 수동으로 등록합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Manually registers a View-to-ViewModel type mapping.</para>
+        /// \endif
         /// </summary>
-        /// <param name="viewType">View 타입입니다.</param>
-        /// <param name="viewModelType">ViewModel 타입입니다.</param>
+        /// <param name="viewType">
+        /// \if KO
+        /// <para>View 타입입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The View type.</para>
+        /// \endif
+        /// </param>
+        /// <param name="viewModelType">
+        /// \if KO
+        /// <para>ViewModel 타입입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The ViewModel type.</para>
+        /// \endif
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        /// \if KO
+        /// <para>인수 중 하나가 <see langword="null"/>인 경우 발생합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Thrown when either argument is <see langword="null"/>.</para>
+        /// \endif
+        /// </exception>
         public static void Register(Type viewType, Type viewModelType)
         {
             ArgumentNullException.ThrowIfNull(viewType);
@@ -39,9 +126,29 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// 외부 ViewModel Resolver 를 등록합니다.
+        /// \if KO
+        /// <para>외부 ViewModel 확인자를 등록합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Registers an external ViewModel resolver.</para>
+        /// \endif
         /// </summary>
-        /// <param name="resolver">Resolver 구현체입니다.</param>
+        /// <param name="resolver">
+        /// \if KO
+        /// <para>등록할 확인자 구현입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The resolver implementation to register.</para>
+        /// \endif
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        /// \if KO
+        /// <para><paramref name="resolver"/>가 <see langword="null"/>인 경우 발생합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Thrown when <paramref name="resolver"/> is <see langword="null"/>.</para>
+        /// \endif
+        /// </exception>
         public static void RegisterResolver(IViewModelResolver resolver)
         {
             ArgumentNullException.ThrowIfNull(resolver);
@@ -53,7 +160,12 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// Removes the configured ViewModel resolver.
+        /// \if KO
+        /// <para>구성된 ViewModel 확인자를 제거합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Removes the configured ViewModel resolver.</para>
+        /// \endif
         /// </summary>
         public static void ClearResolver()
         {
@@ -64,7 +176,12 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// Clears registered mappings and type lookup caches, but keeps the configured resolver.
+        /// \if KO
+        /// <para>구성된 확인자는 유지하고 등록된 매핑과 타입 검색 캐시를 지웁니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Clears registered mappings and type lookup caches while retaining the configured resolver.</para>
+        /// \endif
         /// </summary>
         public static void Clear()
         {
@@ -78,7 +195,12 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// Clears all locator state, including registered mappings, cached type lookups, and the configured resolver.
+        /// \if KO
+        /// <para>등록된 매핑, 타입 검색 캐시 및 확인자를 포함한 모든 로케이터 상태를 초기화합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Clears all locator state, including mappings, type lookup caches, and the configured resolver.</para>
+        /// \endif
         /// </summary>
         public static void Reset()
         {
@@ -93,10 +215,45 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// View 타입에 대응하는 ViewModel 인스턴스를 반환합니다.
+        /// \if KO
+        /// <para>View 타입에 대응하는 ViewModel 인스턴스를 확인합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Resolves the ViewModel instance corresponding to a View type.</para>
+        /// \endif
         /// </summary>
-        /// <param name="viewType">View 타입입니다.</param>
-        /// <returns>생성된 ViewModel 인스턴스입니다. 찾지 못한 경우 null 입니다.</returns>
+        /// <param name="viewType">
+        /// \if KO
+        /// <para>View 타입입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The View type.</para>
+        /// \endif
+        /// </param>
+        /// <returns>
+        /// \if KO
+        /// <para>확인된 ViewModel 인스턴스이며, 타입을 찾지 못하면 <see langword="null"/>입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The resolved ViewModel instance, or <see langword="null"/> when no matching type is found.</para>
+        /// \endif
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// \if KO
+        /// <para><paramref name="viewType"/>이 <see langword="null"/>인 경우 발생합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Thrown when <paramref name="viewType"/> is <see langword="null"/>.</para>
+        /// \endif
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// \if KO
+        /// <para>확인자가 없거나 일치하는 인스턴스를 만들지 못한 경우 발생합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Thrown when no resolver is configured or it cannot create the matching instance.</para>
+        /// \endif
+        /// </exception>
         public static object? Resolve(Type viewType)
         {
             ArgumentNullException.ThrowIfNull(viewType);
@@ -123,10 +280,37 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// ViewModel 타입에 대응하는 View 인스턴스를 생성합니다.
+        /// \if KO
+        /// <para>ViewModel 타입에 대응하는 View 인스턴스를 생성합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Creates the View instance corresponding to a ViewModel type.</para>
+        /// \endif
         /// </summary>
-        /// <param name="viewModelType">ViewModel 타입입니다.</param>
-        /// <returns>생성된 View 인스턴스입니다. 찾지 못한 경우 null 입니다.</returns>
+        /// <param name="viewModelType">
+        /// \if KO
+        /// <para>ViewModel 타입입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The ViewModel type.</para>
+        /// \endif
+        /// </param>
+        /// <returns>
+        /// \if KO
+        /// <para>생성된 View 인스턴스이며, 타입을 찾지 못하면 <see langword="null"/>입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The created View instance, or <see langword="null"/> when no matching type is found.</para>
+        /// \endif
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// \if KO
+        /// <para><paramref name="viewModelType"/>이 <see langword="null"/>인 경우 발생합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Thrown when <paramref name="viewModelType"/> is <see langword="null"/>.</para>
+        /// \endif
+        /// </exception>
         public static object? ResolveView(Type viewModelType)
         {
             ArgumentNullException.ThrowIfNull(viewModelType);
@@ -138,9 +322,29 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// 지정된 어셈블리에서 View 와 ViewModel 매핑을 자동 등록합니다.
+        /// \if KO
+        /// <para>지정된 어셈블리에서 View와 ViewModel 매핑을 자동으로 등록합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Automatically registers View-to-ViewModel mappings from the specified assembly.</para>
+        /// \endif
         /// </summary>
-        /// <param name="assembly">검색 대상 어셈블리입니다.</param>
+        /// <param name="assembly">
+        /// \if KO
+        /// <para>검색할 어셈블리입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The assembly to search.</para>
+        /// \endif
+        /// </param>
+        /// <exception cref="ArgumentNullException">
+        /// \if KO
+        /// <para><paramref name="assembly"/>가 <see langword="null"/>인 경우 발생합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Thrown when <paramref name="assembly"/> is <see langword="null"/>.</para>
+        /// \endif
+        /// </exception>
         public static void RegisterAll(Assembly assembly)
         {
             ArgumentNullException.ThrowIfNull(assembly);
@@ -173,11 +377,37 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// View 타입에 대응하는 ViewModel 타입을 찾습니다.
+        /// \if KO
+        /// <para>이름 규칙과 선택적 타입 목록을 사용해 View에 대응하는 ViewModel 타입을 찾습니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Finds the ViewModel type corresponding to a View using naming conventions and an optional type set.</para>
+        /// \endif
         /// </summary>
-        /// <param name="viewType">View 타입입니다.</param>
-        /// <param name="cachedTypes">미리 확보한 타입 목록입니다.</param>
-        /// <returns>대응되는 ViewModel 타입이며, 찾지 못한 경우 null 입니다.</returns>
+        /// <param name="viewType">
+        /// \if KO
+        /// <para>View 타입입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The View type.</para>
+        /// \endif
+        /// </param>
+        /// <param name="cachedTypes">
+        /// \if KO
+        /// <para>선택적으로 미리 확보한 검색 타입 목록입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>An optional preloaded set of types to search.</para>
+        /// \endif
+        /// </param>
+        /// <returns>
+        /// \if KO
+        /// <para>대응하는 ViewModel 타입이며, 찾지 못하면 <see langword="null"/>입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The matching ViewModel type, or <see langword="null"/> when none is found.</para>
+        /// \endif
+        /// </returns>
         private static Type? FindViewModelType(Type viewType, Type[]? cachedTypes = null)
         {
             if (cachedTypes is null)
@@ -226,9 +456,21 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// 현재 AppDomain에 로드된 모든 Assembly에서 로드 가능한 타입을 가져옵니다.
+        /// \if KO
+        /// <para>현재 AppDomain의 모든 비동적 어셈블리에서 로드 가능한 구체 클래스 타입을 가져옵니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Gets loadable concrete class types from all non-dynamic assemblies in the current AppDomain.</para>
+        /// \endif
         /// </summary>
-        /// <returns>로드 가능한 타입 목록입니다.</returns>
+        /// <returns>
+        /// \if KO
+        /// <para>캐시된 로드 가능 타입 배열입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The cached array of loadable types.</para>
+        /// \endif
+        /// </returns>
         private static Type[] GetAllLoadableTypes()
         {
             lock (_syncRoot)
@@ -254,10 +496,29 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// 지정한 Assembly에서 로드 가능한 타입만 가져옵니다.
+        /// \if KO
+        /// <para>지정한 어셈블리에서 로드 가능한 타입만 가져옵니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Gets only the types that can be loaded from the specified assembly.</para>
+        /// \endif
         /// </summary>
-        /// <param name="assembly">검색 대상 Assembly입니다.</param>
-        /// <returns>로드 가능한 타입 목록입니다.</returns>
+        /// <param name="assembly">
+        /// \if KO
+        /// <para>검색할 어셈블리입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The assembly to inspect.</para>
+        /// \endif
+        /// </param>
+        /// <returns>
+        /// \if KO
+        /// <para>로드 가능한 타입 시퀀스이며, 조회 실패 시 빈 시퀀스입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The loadable type sequence, or an empty sequence when inspection fails.</para>
+        /// \endif
+        /// </returns>
         private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
         {
             try
@@ -275,10 +536,29 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// ViewModel 타입에 대응하는 View 타입을 찾습니다.
+        /// \if KO
+        /// <para>이름 규칙에 따라 ViewModel 타입에 대응하는 View 타입을 찾습니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Finds the View type corresponding to a ViewModel type by naming convention.</para>
+        /// \endif
         /// </summary>
-        /// <param name="viewModelType">ViewModel 타입입니다.</param>
-        /// <returns>대응되는 View 타입이며, 찾지 못한 경우 null 입니다.</returns>
+        /// <param name="viewModelType">
+        /// \if KO
+        /// <para>ViewModel 타입입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The ViewModel type.</para>
+        /// \endif
+        /// </param>
+        /// <returns>
+        /// \if KO
+        /// <para>대응하는 View 타입이며, 찾지 못하면 <see langword="null"/>입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The matching View type, or <see langword="null"/> when none is found.</para>
+        /// \endif
+        /// </returns>
         private static Type? FindViewType(Type viewModelType)
         {
             lock (_syncRoot)
@@ -318,10 +598,37 @@ namespace Dreamine.MVVM.Locators
         }
 
         /// <summary>
-        /// 지정한 타입의 인스턴스를 생성합니다.
+        /// \if KO
+        /// <para>구성된 확인자를 사용해 지정한 타입의 인스턴스를 생성합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Creates an instance of the specified type using the configured resolver.</para>
+        /// \endif
         /// </summary>
-        /// <param name="type">생성 대상 타입입니다.</param>
-        /// <returns>생성된 인스턴스입니다.</returns>
+        /// <param name="type">
+        /// \if KO
+        /// <para>생성할 타입입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The type to create.</para>
+        /// \endif
+        /// </param>
+        /// <returns>
+        /// \if KO
+        /// <para>확인자가 생성한 인스턴스입니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>The instance created by the resolver.</para>
+        /// \endif
+        /// </returns>
+        /// <exception cref="InvalidOperationException">
+        /// \if KO
+        /// <para>확인자가 구성되지 않았거나 타입을 확인하지 못한 경우 발생합니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Thrown when no resolver is configured or the resolver cannot resolve the type.</para>
+        /// \endif
+        /// </exception>
         private static object? CreateInstance(Type type)
         {
             System.Diagnostics.Debug.WriteLine($"[ViewModelLocator] CreateInstance: {type.FullName}");
@@ -351,6 +658,14 @@ namespace Dreamine.MVVM.Locators
                 "Register the ViewModel in the configured container or replace the ViewModelLocator resolver.");
         }
 
+        /// <summary>
+        /// \if KO
+        /// <para>View 및 ViewModel 타입 검색 캐시를 지웁니다.</para>
+        /// \endif
+        /// \if EN
+        /// <para>Clears the View and ViewModel type lookup caches.</para>
+        /// \endif
+        /// </summary>
         private static void ClearTypeCache()
         {
             lock (_syncRoot)
