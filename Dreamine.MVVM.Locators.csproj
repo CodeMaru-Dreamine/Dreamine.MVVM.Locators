@@ -27,7 +27,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Interfaces\Dreamine.MVVM.Interfaces.csproj" />
+		<PackageReference Include="Dreamine.MVVM.Interfaces" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Remove="tests\**\*.cs" />
+		<None Remove="tests\**\*" />
 	</ItemGroup>
 
 </Project>
