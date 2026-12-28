@@ -134,6 +134,73 @@ public sealed class LocatorTests : IDisposable
         Assert.Same(expected, ViewModelLocator.Resolve(typeof(Samples.Views.MainWindow)));
     }
 
+    /// <summary>Convention lookup caches types but delegates every instance to the current resolver.</summary>
+    [Fact]
+    public void ConventionCacheNeverRetainsAResolvedInstance()
+    {
+        var view = typeof(Samples.Views.MainWindow);
+        var vm = typeof(Samples.ViewModels.MainWindowViewModel);
+        var first = new Samples.ViewModels.MainWindowViewModel();
+        var second = new Samples.ViewModels.MainWindowViewModel();
+        ViewModelLocator.RegisterResolver(new StubResolver(first));
+        Assert.Same(first, ViewModelLocator.Resolve(view));
+        ViewModelLocator.ClearResolver();
+        Assert.Throws<InvalidOperationException>(() => ViewModelLocator.Resolve(view));
+        ViewModelLocator.RegisterResolver(new StubResolver(second));
+        Assert.Same(second, ViewModelLocator.Resolve(view));
+        var original = ViewModelLocator.ResolveView(vm);
+        Assert.IsType<Samples.Views.MainWindow>(original);
+        Assert.NotSame(original, ViewModelLocator.ResolveView(vm));
+        Assert.Null(ViewModelLocator.ResolveView(typeof(Samples.UnmatchedWidget)));
+        Assert.Null(ViewModelLocator.ResolveView(typeof(Samples.UnmatchedWidget)));
+    }
+
+    /// <summary>Repeated registration may not replace a manual pair or infer a missing view.</summary>
+    [Fact]
+    public void DiscoveryKeepsExplicitMappingsAndRepeatedMisses()
+    {
+        var view = typeof(Samples.Views.MainWindow);
+        var alternate = typeof(Samples.UnmatchedWidget);
+        var stub = new StubResolver(new Samples.UnmatchedWidget());
+        ViewModelLocator.Register(view, alternate);
+        ViewModelLocator.RegisterResolver(stub);
+        ViewModelLocator.RegisterAll(view.Assembly);
+        ViewModelLocator.RegisterAll(view.Assembly);
+        Assert.IsType<Samples.UnmatchedWidget>(ViewModelLocator.Resolve(view));
+        Assert.Equal(alternate, stub.LastRequestedType);
+        Assert.Null(ViewModelLocator.Resolve(alternate));
+        Assert.Null(ViewModelLocator.Resolve(alternate));
+    }
+
+    /// <summary>Invalid view identities should fail before a cache lookup, without corrupting the map.</summary>
+    [Fact]
+    public void NullArgumentsIdentifyTheInvalidContract()
+    {
+        var view = typeof(Samples.Views.MainWindow);
+        Assert.Throws<ArgumentNullException>("viewType", () => ViewModelLocator.Register(null!, view));
+        Assert.Throws<ArgumentNullException>("viewModelType", () => ViewModelLocator.Register(view, null!));
+        Assert.Throws<ArgumentNullException>("resolver", () => ViewModelLocator.RegisterResolver(null!));
+        Assert.Throws<ArgumentNullException>("assembly", () => ViewModelLocator.RegisterAll(null!));
+        Assert.Throws<ArgumentNullException>("viewType", () => ViewModelLocator.Resolve(null!));
+        Assert.Throws<ArgumentNullException>("viewModelType", () => ViewModelLocator.ResolveView(null!));
+        Assert.Throws<ArgumentNullException>("type", () => ViewNamingConvention.IsLikelyViewType(null!));
+        Assert.Throws<ArgumentNullException>("viewType", () => ViewNamingConvention.GetViewModelTypeNameCandidates(null!));
+        Assert.Throws<ArgumentNullException>("viewModelType", () => ViewNamingConvention.GetViewTypeNameCandidates((Type)null!));
+        Assert.Throws<ArgumentException>("viewModelFullName", () => ViewNamingConvention.GetViewTypeNameCandidates("  "));
+    }
+
+    /// <summary>Nested namespaces should map bidirectionally without duplicate candidates.</summary>
+    [Fact]
+    public void NestedViewNamespacesUseTheParallelModelNamespace()
+    {
+        var models = ViewNamingConvention.GetViewModelTypeNameCandidates(typeof(Samples.Views.Stock.OrderView));
+        Assert.Contains(typeof(Samples.ViewModels.Stock.OrderViewViewModel).FullName, models);
+        var views = ViewNamingConvention.GetViewTypeNameCandidates(typeof(Samples.ViewModels.Stock.OrderViewViewModel));
+        Assert.Contains(typeof(Samples.Views.Stock.OrderView).FullName, views);
+        Assert.Equal(views.Distinct(StringComparer.Ordinal), views);
+        Assert.Equal(models.Distinct(StringComparer.Ordinal), models);
+    }
+
     private sealed class StubResolver(object? instance) : IViewModelResolver
     {
         public Type? LastRequestedType { get; private set; }
@@ -163,4 +230,16 @@ namespace Dreamine.MVVM.Locators.Tests.Samples
 {
     public abstract class AbstractDialog;
     public sealed class UnmatchedWidget;
+}
+
+namespace Dreamine.MVVM.Locators.Tests.Samples.Views.Stock
+{
+    /// <summary>A view in a nested feature namespace.</summary>
+    public sealed class OrderView;
+}
+
+namespace Dreamine.MVVM.Locators.Tests.Samples.ViewModels.Stock
+{
+    /// <summary>The corresponding model in the parallel feature namespace.</summary>
+    public sealed class OrderViewViewModel;
 }

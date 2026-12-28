@@ -27,7 +27,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>True if the type matches a known View naming pattern; otherwise false.</returns>
         public static bool IsLikelyViewType(Type type)
         {
-            ArgumentNullException.ThrowIfNull(type);
+            if (type is null) throw new ArgumentNullException(nameof(type));
 
             if (!type.IsClass || type.IsAbstract)
             {
@@ -52,14 +52,14 @@ namespace Dreamine.MVVM.Locators
         /// <returns>Candidate ViewModel full names ordered from most specific to least specific.</returns>
         public static string[] GetViewModelTypeNameCandidates(Type viewType)
         {
-            ArgumentNullException.ThrowIfNull(viewType);
+            if (viewType is null) throw new ArgumentNullException(nameof(viewType));
 
             string viewName = viewType.Name;
             string viewNamespace = viewType.Namespace ?? string.Empty;
             string rootNamespace = GetRootNamespace(viewNamespace);
             string candidateViewModelName = $"{viewName}ViewModel";
 
-            List<string> results = [];
+            var results = new List<string>();
 
             foreach (string ns in BuildViewModelCandidateNamespaces(viewNamespace, rootNamespace))
             {
@@ -70,7 +70,7 @@ namespace Dreamine.MVVM.Locators
 
             AddIfNotEmpty(results, candidateViewModelName);
 
-            return [.. results.Distinct(StringComparer.Ordinal)];
+            return results.Distinct(StringComparer.Ordinal).ToArray();
         }
 
         /// <summary>
@@ -80,19 +80,19 @@ namespace Dreamine.MVVM.Locators
         /// <returns>Candidate View full names ordered from most specific to least specific.</returns>
         public static string[] GetViewTypeNameCandidates(Type viewModelType)
         {
-            ArgumentNullException.ThrowIfNull(viewModelType);
+            if (viewModelType is null) throw new ArgumentNullException(nameof(viewModelType));
 
             string viewModelName = viewModelType.Name;
             if (!viewModelName.EndsWith(ViewModelToken, StringComparison.Ordinal))
             {
-                return [];
+                return Array.Empty<string>();
             }
 
             string viewName = viewModelName[..^ViewModelToken.Length];
             string viewModelNamespace = viewModelType.Namespace ?? string.Empty;
             string rootNamespace = GetRootNamespace(viewModelNamespace);
 
-            List<string> results = [];
+            var results = new List<string>();
 
             foreach (string ns in BuildViewCandidateNamespaces(viewModelNamespace, rootNamespace))
             {
@@ -103,7 +103,7 @@ namespace Dreamine.MVVM.Locators
 
             AddIfNotEmpty(results, viewName);
 
-            return [.. results.Distinct(StringComparer.Ordinal)];
+            return results.Distinct(StringComparer.Ordinal).ToArray();
         }
 
         /// <summary>
@@ -119,7 +119,7 @@ namespace Dreamine.MVVM.Locators
             }
 
             string[] candidates =
-            [
+            {
                 viewModelFullName.Replace(ViewModelsToken, ViewsToken).Replace(ViewModelToken, ViewToken),
                 viewModelFullName.Replace(ViewModelsToken, ViewsToken).Replace(ViewModelToken, EmptyToken),
                 viewModelFullName.Replace(ViewModelsToken, PagesToken).Replace(ViewModelToken, ViewToken),
@@ -128,7 +128,7 @@ namespace Dreamine.MVVM.Locators
                 viewModelFullName.Replace(DotViewModelToken, ViewToken),
                 viewModelFullName.Replace(PageModelsToken, PagesToken).Replace(PageModelToken, PageToken),
                 viewModelFullName.Replace(PageModelsToken, PagesToken).Replace(PageModelToken, EmptyToken)
-            ];
+            };
 
             return candidates
                 .Where(candidate => !string.IsNullOrWhiteSpace(candidate))
@@ -140,7 +140,7 @@ namespace Dreamine.MVVM.Locators
 
         private static string[] BuildViewModelCandidateNamespaces(string viewNamespace, string rootNamespace)
         {
-            List<string> results = [];
+            var results = new List<string>();
 
             AddIfNotEmpty(results, viewNamespace);
 
@@ -158,12 +158,12 @@ namespace Dreamine.MVVM.Locators
             AddIfNotEmpty(results, $"{rootNamespace}.ViewModels");
             AddIfNotEmpty(results, rootNamespace);
 
-            return [.. results.Distinct(StringComparer.Ordinal)];
+            return results.Distinct(StringComparer.Ordinal).ToArray();
         }
 
         private static string[] BuildViewCandidateNamespaces(string viewModelNamespace, string rootNamespace)
         {
-            List<string> results = [];
+            var results = new List<string>();
 
             AddIfNotEmpty(results, viewModelNamespace);
 
@@ -193,7 +193,7 @@ namespace Dreamine.MVVM.Locators
             AddIfNotEmpty(results, $"{rootNamespace}.Screens");
             AddIfNotEmpty(results, rootNamespace);
 
-            return [.. results.Distinct(StringComparer.Ordinal)];
+            return results.Distinct(StringComparer.Ordinal).ToArray();
         }
 
         private static IEnumerable<string> BuildNamespaceReplacementCandidates(string sourceNamespace, string replacement)
@@ -204,7 +204,7 @@ namespace Dreamine.MVVM.Locators
             }
 
             string[] tokens =
-            [
+            {
                 "Views",
                 "View",
                 "Pages",
@@ -219,7 +219,7 @@ namespace Dreamine.MVVM.Locators
                 "Screen",
                 "Controls",
                 "Control"
-            ];
+            };
 
             foreach (string token in tokens)
             {
@@ -238,7 +238,7 @@ namespace Dreamine.MVVM.Locators
             }
 
             string[] replacements =
-            [
+            {
                 "Views",
                 "View",
                 "Pages",
@@ -253,7 +253,7 @@ namespace Dreamine.MVVM.Locators
                 "Screen",
                 "Controls",
                 "Control"
-            ];
+            };
 
             foreach (string replacement in replacements)
             {
@@ -286,7 +286,7 @@ namespace Dreamine.MVVM.Locators
                 return Array.Empty<string>();
             }
 
-            List<string> results = [];
+            var results = new List<string>();
             string current = ns;
 
             while (!string.IsNullOrWhiteSpace(current))

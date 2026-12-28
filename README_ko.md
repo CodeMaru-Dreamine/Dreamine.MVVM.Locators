@@ -8,11 +8,12 @@
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![NuGet](https://img.shields.io/nuget/v/Dreamine.MVVM.Locators)](https://www.nuget.org/packages/Dreamine.MVVM.Locators)
 [![다운로드](https://img.shields.io/nuget/dt/Dreamine.MVVM.Locators)](https://www.nuget.org/packages/Dreamine.MVVM.Locators)
+![.NET Standard 2.1](https://img.shields.io/badge/.NET%20Standard-2.1-512BD4.svg)
 
-[![문서](https://img.shields.io/badge/문서-dreamine.kr-2496ED)](https://dreamine.kr)
-[![가이드](https://img.shields.io/badge/가이드-dreamine.kr-2496ED)](https://dreamine.kr)
-[![플레이그라운드](https://img.shields.io/badge/플레이그라운드-dreamine.kr-6F42C1)](https://dreamine.kr)
-[![도서](https://img.shields.io/badge/도서-실전_MVVM_아키텍처-black)](https://dreamine.kr)
+[![문서](https://img.shields.io/badge/%EB%AC%B8%EC%84%9C-dreamine.kr-2496ED)](https://dreamine.kr/libraries)
+[![가이드](https://img.shields.io/badge/%EA%B0%80%EC%9D%B4%EB%93%9C-dreamine.kr-2496ED)](https://dreamine.kr/guide)
+[![플레이그라운드](https://img.shields.io/badge/%ED%94%8C%EB%A0%88%EC%9D%B4%EA%B7%B8%EB%9D%BC%EC%9A%B4%EB%93%9C-dreamine.kr-6F42C1)](https://dreamine.kr/playground)
+[![도서](https://img.shields.io/badge/%EB%8F%84%EC%84%9C-%EB%AC%B4%EB%84%88%EC%A7%80%EC%A7%80_%EC%95%8A%EB%8A%94_%EA%B5%AC%EC%A1%B0%EB%A5%BC_%EB%A7%8C%EB%93%9C%EB%8A%94_%EB%B2%95-black)](https://bookk.co.kr/bookStore/69c0f1b41461ec1ae849a0f6)
 
 Dreamine MVVM 프레임워크를 위한 View ↔ ViewModel 매핑 인프라입니다.
 
@@ -23,6 +24,43 @@ Dreamine MVVM 프레임워크를 위한 View ↔ ViewModel 매핑 인프라입�
 `DataContext`, `FrameworkElement`, `Loaded` 이벤트 연결 같은 WPF 전용 처리는 이 라이브러리의 책임이 아닙니다.
 
 [➡️ English README](./README.md)
+
+## 1.1.0 설치 및 빠른 시작
+
+이 브랜치의 대상은 net8.0 + netstandard2.1입니다. .NET Standard 대상은 C# 8로 빌드합니다. SDK 9와 10의 앱은 호환되는 .NET 8 자산을 사용합니다.
+
+패키지 원본에서 아래 버전이 제공되는지 먼저 확인하세요. 공개 전에는 해당 버전을 포함한 로컬 피드를 사용합니다. 공개 버전은 상단 NuGet 배지에서 확인할 수 있습니다.
+
+```sh
+dotnet add package Dreamine.MVVM.Locators --version 1.1.0
+```
+
+### 예제
+
+```csharp
+using Dreamine.MVVM.Locators;
+
+internal static class OrderRoutes
+{
+    internal static string[] Candidates() =>
+        ViewNamingConvention.GetViewTypeNameCandidates("Shop.ViewModels.OrderViewModel");
+}
+```
+
+```mermaid
+flowchart LR
+    Host --> Locators --> Interfaces
+```
+
+### 업그레이드와 변경 사항
+
+.NET Standard에서 Interfaces 하한은 1.1.0입니다. 이름 규칙으로 타입을 찾고 등록된 해석기가 인스턴스를 선택합니다. 해제는 소유자가 맡습니다.
+
+기존 공개 멤버를 제거하지 않았습니다. 이전 버전에서 올릴 때 아래 사항을 확인하세요.
+
+### 문제 해결
+
+이름이 겹치면 명시적으로 매핑하세요. 규칙 검색 전에 화면의 네임스페이스를 확인하세요. 트리밍을 켜면 리플렉션으로 찾는 타입을 보존해야 합니다.
 
 ## 주요 기능
 
