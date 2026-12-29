@@ -31,8 +31,8 @@ namespace Dreamine.MVVM.Locators
         /// <param name="viewModelType">ViewModel 타입입니다.</param>
         public static void Register(Type viewType, Type viewModelType)
         {
-            if (viewType is null) throw new ArgumentNullException(nameof(viewType));
-            if (viewModelType is null) throw new ArgumentNullException(nameof(viewModelType));
+            ArgumentGuard.NotNull(viewType, nameof(viewType));
+            ArgumentGuard.NotNull(viewModelType, nameof(viewModelType));
 
             lock (_syncRoot)
             {
@@ -47,7 +47,7 @@ namespace Dreamine.MVVM.Locators
         /// <param name="resolver">Resolver 구현체입니다.</param>
         public static void RegisterResolver(IViewModelResolver resolver)
         {
-            if (resolver is null) throw new ArgumentNullException(nameof(resolver));
+            ArgumentGuard.NotNull(resolver, nameof(resolver));
 
             lock (_syncRoot)
             {
@@ -102,7 +102,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>생성된 ViewModel 인스턴스입니다. 찾지 못한 경우 null 입니다.</returns>
         public static object? Resolve(Type viewType)
         {
-            if (viewType is null) throw new ArgumentNullException(nameof(viewType));
+            ArgumentGuard.NotNull(viewType, nameof(viewType));
 
             Type? mappedType;
             lock (_syncRoot)
@@ -132,7 +132,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>생성된 View 인스턴스입니다. 찾지 못한 경우 null 입니다.</returns>
         public static object? ResolveView(Type viewModelType)
         {
-            if (viewModelType is null) throw new ArgumentNullException(nameof(viewModelType));
+            ArgumentGuard.NotNull(viewModelType, nameof(viewModelType));
 
             Type? viewType = FindViewType(viewModelType);
             return viewType != null
@@ -146,7 +146,7 @@ namespace Dreamine.MVVM.Locators
         /// <param name="assembly">검색 대상 어셈블리입니다.</param>
         public static void RegisterAll(Assembly assembly)
         {
-            if (assembly is null) throw new ArgumentNullException(nameof(assembly));
+            ArgumentGuard.NotNull(assembly, nameof(assembly));
 
             Type[] allTypes = GetLoadableTypes(assembly)
                 .Where(t => t is { IsClass: true, IsAbstract: false })

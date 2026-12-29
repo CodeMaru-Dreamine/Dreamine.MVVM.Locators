@@ -27,7 +27,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>True if the type matches a known View naming pattern; otherwise false.</returns>
         public static bool IsLikelyViewType(Type type)
         {
-            if (type is null) throw new ArgumentNullException(nameof(type));
+            ArgumentGuard.NotNull(type, nameof(type));
 
             if (!type.IsClass || type.IsAbstract)
             {
@@ -52,7 +52,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>Candidate ViewModel full names ordered from most specific to least specific.</returns>
         public static string[] GetViewModelTypeNameCandidates(Type viewType)
         {
-            if (viewType is null) throw new ArgumentNullException(nameof(viewType));
+            ArgumentGuard.NotNull(viewType, nameof(viewType));
 
             string viewName = viewType.Name;
             string viewNamespace = viewType.Namespace ?? string.Empty;
@@ -80,7 +80,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>Candidate View full names ordered from most specific to least specific.</returns>
         public static string[] GetViewTypeNameCandidates(Type viewModelType)
         {
-            if (viewModelType is null) throw new ArgumentNullException(nameof(viewModelType));
+            ArgumentGuard.NotNull(viewModelType, nameof(viewModelType));
 
             string viewModelName = viewModelType.Name;
             if (!viewModelName.EndsWith(ViewModelToken, StringComparison.Ordinal))
