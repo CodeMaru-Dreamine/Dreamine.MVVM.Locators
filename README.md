@@ -8,11 +8,12 @@
 [![.NET](https://img.shields.io/badge/.NET-8-512BD4)](https://dotnet.microsoft.com/)
 [![NuGet](https://img.shields.io/nuget/v/Dreamine.MVVM.Locators)](https://www.nuget.org/packages/Dreamine.MVVM.Locators)
 [![Downloads](https://img.shields.io/nuget/dt/Dreamine.MVVM.Locators)](https://www.nuget.org/packages/Dreamine.MVVM.Locators)
+![.NET Standard 2.1](https://img.shields.io/badge/.NET%20Standard-2.1-512BD4.svg)
 
-[![Docs](https://img.shields.io/badge/Docs-dreamine.kr-2496ED)](https://dreamine.kr)
-[![Guide](https://img.shields.io/badge/Guide-dreamine.kr-2496ED)](https://dreamine.kr)
-[![Playground](https://img.shields.io/badge/Playground-dreamine.kr-6F42C1)](https://dreamine.kr)
-[![Book](https://img.shields.io/badge/Book-Practical_MVVM_Architecture-black)](https://dreamine.kr)
+[![Docs](https://img.shields.io/badge/Docs-dreamine.kr-2496ED)](https://dreamine.kr/libraries?lang=en)
+[![Guide](https://img.shields.io/badge/Guide-dreamine.kr-2496ED)](https://dreamine.kr/guide?lang=en)
+[![Playground](https://img.shields.io/badge/Playground-dreamine.kr-6F42C1)](https://dreamine.kr/playground?lang=en)
+[![Book](https://img.shields.io/badge/Book-MVVM%20Architecture-black)](https://bookk.co.kr/bookStore/69c0f1b41461ec1ae849a0f6)
 
 View ↔ ViewModel mapping infrastructure for the Dreamine MVVM framework.
 
@@ -23,6 +24,43 @@ It is designed as a **platform-agnostic mapping engine**. It focuses on finding 
 WPF-specific concerns such as `DataContext`, `FrameworkElement`, and `Loaded` event wiring should be handled outside this library.
 
 [➡️ 한국어 문서 보기](./README_ko.md)
+
+## Install 1.1.0 and try it
+
+This branch targets net8.0 + netstandard2.1. Build the .NET Standard target with C# 8. SDK 9 and 10 applications consume the compatible .NET 8 asset.
+
+Check that your configured source contains the version below. Before publication, use a local feed containing the build. The NuGet badge links to the published versions.
+
+```sh
+dotnet add package Dreamine.MVVM.Locators --version 1.1.0
+```
+
+### Example
+
+```csharp
+using Dreamine.MVVM.Locators;
+
+internal static class OrderRoutes
+{
+    internal static string[] Candidates() =>
+        ViewNamingConvention.GetViewTypeNameCandidates("Shop.ViewModels.OrderViewModel");
+}
+```
+
+```mermaid
+flowchart LR
+    Host --> Locators --> Interfaces
+```
+
+### Upgrade and release notes
+
+The .NET Standard dependency floor for Interfaces is 1.1.0. The convention locates types. The configured resolver chooses the instance and its owner controls disposal.
+
+No public member was removed. Check the following when migrating.
+
+### Troubleshooting
+
+If names collide, use an explicit mapping. Verify the view namespace before relying on convention lookup. Preserve reflected types in trimmed applications.
 
 ## Features
 

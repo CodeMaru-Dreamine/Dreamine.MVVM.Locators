@@ -1,4 +1,7 @@
-﻿using Dreamine.MVVM.Interfaces.Locators;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Dreamine.MVVM.Interfaces.Locators;
 using System.Reflection;
 
 namespace Dreamine.MVVM.Locators
@@ -9,16 +12,16 @@ namespace Dreamine.MVVM.Locators
     /// </summary>
     public static class ViewModelLocator
     {
-        private static readonly object _syncRoot = new();
-        private static readonly Dictionary<Type, Type> _map = new(32);
-        private static readonly Dictionary<Type, Type?> _viewModelTypeCache = new(32);
-        private static readonly Dictionary<Type, Type?> _viewTypeCache = new(32);
+        private static readonly object _syncRoot = new object();
+        private static readonly Dictionary<Type, Type> _map = new Dictionary<Type, Type>(32);
+        private static readonly Dictionary<Type, Type?> _viewModelTypeCache = new Dictionary<Type, Type?>(32);
+        private static readonly Dictionary<Type, Type?> _viewTypeCache = new Dictionary<Type, Type?>(32);
         private static IViewModelResolver? _resolver;
         private static Type[]? _allLoadableTypesCache;
 
         static ViewModelLocator()
         {
-            AppDomain.CurrentDomain.AssemblyLoad += (_, _) => ClearTypeCache();
+            AppDomain.CurrentDomain.AssemblyLoad += (sender, args) => ClearTypeCache();
         }
 
         /// <summary>
@@ -28,8 +31,8 @@ namespace Dreamine.MVVM.Locators
         /// <param name="viewModelType">ViewModel 타입입니다.</param>
         public static void Register(Type viewType, Type viewModelType)
         {
-            ArgumentNullException.ThrowIfNull(viewType);
-            ArgumentNullException.ThrowIfNull(viewModelType);
+            ArgumentGuard.NotNull(viewType, nameof(viewType));
+            ArgumentGuard.NotNull(viewModelType, nameof(viewModelType));
 
             lock (_syncRoot)
             {
@@ -44,7 +47,7 @@ namespace Dreamine.MVVM.Locators
         /// <param name="resolver">Resolver 구현체입니다.</param>
         public static void RegisterResolver(IViewModelResolver resolver)
         {
-            ArgumentNullException.ThrowIfNull(resolver);
+            ArgumentGuard.NotNull(resolver, nameof(resolver));
 
             lock (_syncRoot)
             {
@@ -99,7 +102,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>생성된 ViewModel 인스턴스입니다. 찾지 못한 경우 null 입니다.</returns>
         public static object? Resolve(Type viewType)
         {
-            ArgumentNullException.ThrowIfNull(viewType);
+            ArgumentGuard.NotNull(viewType, nameof(viewType));
 
             Type? mappedType;
             lock (_syncRoot)
@@ -107,7 +110,7 @@ namespace Dreamine.MVVM.Locators
                 _map.TryGetValue(viewType, out mappedType);
             }
 
-            if (mappedType is not null)
+            if (!(mappedType is null))
             {
                 return CreateInstance(mappedType);
             }
@@ -129,7 +132,7 @@ namespace Dreamine.MVVM.Locators
         /// <returns>생성된 View 인스턴스입니다. 찾지 못한 경우 null 입니다.</returns>
         public static object? ResolveView(Type viewModelType)
         {
-            ArgumentNullException.ThrowIfNull(viewModelType);
+            ArgumentGuard.NotNull(viewModelType, nameof(viewModelType));
 
             Type? viewType = FindViewType(viewModelType);
             return viewType != null
@@ -143,7 +146,7 @@ namespace Dreamine.MVVM.Locators
         /// <param name="assembly">검색 대상 어셈블리입니다.</param>
         public static void RegisterAll(Assembly assembly)
         {
-            ArgumentNullException.ThrowIfNull(assembly);
+            ArgumentGuard.NotNull(assembly, nameof(assembly));
 
             Type[] allTypes = GetLoadableTypes(assembly)
                 .Where(t => t is { IsClass: true, IsAbstract: false })
@@ -233,7 +236,7 @@ namespace Dreamine.MVVM.Locators
         {
             lock (_syncRoot)
             {
-                if (_allLoadableTypesCache is not null)
+                if (!(_allLoadableTypesCache is null))
                 {
                     return _allLoadableTypesCache;
                 }
@@ -340,7 +343,7 @@ namespace Dreamine.MVVM.Locators
             }
 
             var resolved = resolver.Resolve(type);
-            if (resolved is not null)
+            if (!(resolved is null))
             {
                 return resolved;
             }
